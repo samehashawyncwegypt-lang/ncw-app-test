@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#142344">
+    <meta name="description" content="نظام إدارة أعضاء واشتراكات الجمعية">
+    <title>منظومة الجمعية | إدارة الأعضاء</title>
+    <link rel="icon" href="assets/association-icon-192.png">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app-loader.js" defer></script>
+  </head>
+  <body>
+    <section class="login-page" id="login-screen">
+      <div class="login-card">
+        <img class="brand-mark" src="assets/association-logo.png" alt="">
+        <p class="eyebrow">نظام إدارة الجمعية</p>
+        <h1>تسجيل الدخول</h1>
+        <p class="login-intro">أدخل بيانات حسابك للوصول إلى سجل الأعضاء.</p>
+        <p class="demo-login-note" id="demo-login-note" hidden></p>
+        <form id="login-form">
+          <label for="login-email">البريد الإلكتروني</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" required>
+          <label for="login-password">كلمة المرور</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <button class="button button-primary full-width" type="submit">دخول آمن</button>
+        </form>
+        <p class="login-footnote">للحسابات التي أنشأها مسؤول النظام فقط.</p>
+      </div>
+    </section>
+
+    <div id="app-shell" hidden>
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="الصفحة الرئيسية">
+          <img class="brand-mark" src="assets/association-logo.png" alt="">
+          <span>
+            <strong>جمعية رعاية العاملين</strong>
+            <small>إدارة الجمعية والخدمات المالية</small>
+          </span>
+        </a>
+        <div class="topbar-actions">
+          <span class="user-label" id="current-user"></span>
+          <button class="button button-quiet" id="change-password-button" type="button">تغيير كلمة المرور</button>
+          <button class="button button-quiet" id="logout-button" type="button">تسجيل الخروج</button>
+        </div>
+      </header>
+
+      <aside class="demo-banner" id="demo-mode-banner" role="alert" hidden>
+        <div><strong>عرض تجريبي فقط</strong><span>بيانات خيالية تُحفظ في هذا المتصفح. لا تدخل أسماء أو أرقامًا أو معلومات مالية حقيقية؛ هذا العرض غير آمن للاستخدام الفعلي.</span></div>
+        <button class="button button-secondary" id="reset-demo-button" type="button">إعادة بيانات العرض</button>
+      </aside>
+
+      <main class="page">
+        <div id="notice" class="notice" role="status" hidden></div>
+        <section class="intro">
+          <div>
+            <p class="eyebrow">إدارة الجمعية</p>
+            <h1 id="page-title">الأعضاء</h1>
+            <p class="intro-copy">سجل موحد للعضويات والبيانات المسجلة فعليًا.</p>
+          </div>
+          <div class="intro-actions" id="admin-actions" hidden>
+            <button class="button button-secondary" id="backup-button" type="button">نسخة احتياطية</button>
+            <button class="button button-primary" id="add-member-button" type="button">إضافة عضو</button>
+          </div>
+        </section>
+
+        <nav class="tabs" aria-label="أقسام النظام">
+          <button class="tab-button active" type="button" data-tab="members">سجل الأعضاء</button>
+          <button class="tab-button" type="button" data-tab="dashboard">لوحة المؤشرات</button>
+          <button class="tab-button" type="button" data-tab="finance">المالية</button>
+          <button class="tab-button" type="button" data-tab="subscriptions">الاشتراكات</button>
+          <button class="tab-button" type="button" data-tab="solidarity">التكافل</button>
+          <button class="tab-button" type="button" data-tab="loans">القروض</button>
+          <button class="tab-button" type="button" data-tab="grants">الإعانات</button>
+          <button class="tab-button" type="button" data-tab="distributions">التوزيعات</button>
+          <button class="tab-button" type="button" data-tab="retirement">المعاشات</button>
+          <button class="tab-button" type="button" data-tab="reminders">التذكيرات</button>
+          <button class="tab-button" type="button" data-tab="decisions">قرارات المجلس</button>
+          <button class="tab-button" type="button" data-tab="documents">اللوائح</button>
+          <button class="tab-button admin-only" type="button" data-tab="administration" hidden>إدارة النظام</button>
+        </nav>
+
+        <section class="tab-panel" id="members-panel" aria-label="سجل الأعضاء">
+          <div class="stats" aria-label="ملخص الأعضاء">
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-green" aria-hidden="true">♧</span>
+              <div><p>إجمالي الأعضاء</p><strong id="total-count">—</strong></div>
+            </article>
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-blue" aria-hidden="true">◉</span>
+              <div><p>عضوية عامل</p><strong id="worker-count">—</strong></div>
+            </article>
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-gold" aria-hidden="true">◉</span>
+              <div><p>عضوية منتسب</p><strong id="associate-count">—</strong></div>
+            </article>
+            <article class="stat-card">
+              <span class="stat-icon stat-icon-rose" aria-hidden="true">!</span>
+              <div><p>حالة سداد غير مسجلة</p><strong id="unrecorded-count">—</strong></div>
+            </article>
+          </div>
+
+          <section class="directory">
+            <div class="directory-heading">
+              <div>
+                <h2>قائمة الأعضاء</h2>
+                <p id="results-summary" class="muted">جارٍ تحميل السجل…</p>
+              </div>
+              <div class="filters">
+                <label class="search-box">
+                  <span class="search-icon" aria-hidden="true">⌕</span>
+                  <span class="visually-hidden">بحث في الأعضاء</span>
+                  <input id="search-input" type="search" placeholder="الاسم أو الوظيفة أو الرقم القومي…" autocomplete="off">
+                  <kbd>Ctrl K</kbd>
+                </label>
+                <label class="select-wrap">
+                  <span class="visually-hidden">نوع العضوية</span>
+                  <select id="membership-filter">
+                    <option value="">كل العضويات</option>
+                    <option value="عامل">عامل</option>
+                    <option value="منتسب">منتسب</option>
+                    <option value="اشتراك فقط">اشتراك فقط</option>
+                  </select>
+                </label>
+                <label class="select-wrap">
+                  <span class="visually-hidden">مصدر العضوية</span>
+                  <select id="source-filter">
+                    <option value="">كل المصادر</option>
+                    <option value="منتدب للمجلس">منتدب للمجلس</option>
+                    <option value="باب رابع (متعاقد)">باب رابع (متعاقد)</option>
+                  </select>
+                </label>
+                <label class="select-wrap">
+                  <span class="visually-hidden">حالة السداد المسجلة</span>
+                  <select id="payment-filter">
+                    <option value="">كل حالات السداد</option>
+                    <option value="غير مسجل">غير مسجل</option>
+                    <option value="منتظم">منتظم</option>
+                    <option value="متأخر">متأخر</option>
+                  </select>
+                </label>
+                <label class="select-wrap">
+                  <span class="visually-hidden">الفئة العمرية</span>
+                  <select id="age-filter">
+                    <option value="">كل الأعمار</option>
+                    <option value="أقل من 30">أقل من 30</option>
+                    <option value="30-40">30–39</option>
+                    <option value="40-50">40–49</option>
+                    <option value="50-60">50–59</option>
+                    <option value="60 فأكثر">60 فأكثر</option>
+                  </select>
+                </label>
+                <label class="select-wrap">
+                  <span class="visually-hidden">ترتيب النتائج</span>
+                  <select id="sort-filter">
+                    <option value="name">ترتيب: الاسم</option>
+                    <option value="id">ترتيب: رقم العضوية</option>
+                    <option value="job">ترتيب: الوظيفة</option>
+                    <option value="age">ترتيب: العمر المحسوب</option>
+                  </select>
+                </label>
+                <button class="button button-secondary" id="export-button" type="button">تصدير CSV</button>
+              </div>
+            </div>
+
+            <div id="load-error" class="message error-message" role="alert" hidden></div>
+            <div id="empty-state" class="message empty-message" hidden>
+              <span class="empty-icon" aria-hidden="true">⌕</span>
+              <strong>لا توجد نتائج مطابقة</strong>
+              <p>جرّب تغيير البحث أو خيارات التصفية.</p>
+              <button class="text-button" id="clear-filters" type="button">مسح البحث والتصفية</button>
+            </div>
+
+            <div class="table-scroll" id="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">العضو</th>
+                    <th scope="col">الرقم القومي</th>
+                    <th scope="col">نوع العضوية</th>
+                    <th scope="col">الوظيفة والمصدر</th>
+                    <th scope="col">حالة السداد</th>
+                    <th scope="col"><span class="visually-hidden">الإجراءات</span></th>
+                  </tr>
+                </thead>
+                <tbody id="members-body"></tbody>
+              </table>
+            </div>
+            <nav class="pagination" id="pagination" aria-label="صفحات النتائج">
+              <span id="page-summary" class="muted"></span>
+              <div class="page-controls">
+                <button class="page-button" id="previous-page" type="button">السابق</button>
+                <span id="page-number" aria-live="polite"></span>
+                <button class="page-button" id="next-page" type="button">التالي</button>
+              </div>
+              <label class="page-size"><span>عرض</span>
+                <select id="page-size"><option>10</option><option selected>25</option><option>50</option></select>
+                <span>في الصفحة</span>
+              </label>
+            </nav>
+          </section>
+        </section>
+
+        <section class="tab-panel" id="dashboard-panel" hidden>
+          <div class="panel-heading">
+            <div><h2>لوحة المؤشرات</h2><p class="muted">الأرقام محسوبة من السجل والدفعات المسجلة فقط.</p></div>
+          </div>
+          <div class="dashboard-grid">
+            <article class="dashboard-card"><span>إجمالي الأعضاء</span><strong id="dash-total">—</strong></article>
+            <article class="dashboard-card"><span>رقم قومي غير مسجل</span><strong id="dash-missing-id">—</strong></article>
+            <article class="dashboard-card"><span>تاريخ ميلاد غير مسجل</span><strong id="dash-missing-birth">—</strong></article>
+            <article class="dashboard-card"><span>حالة سداد غير مسجلة</span><strong id="dash-unrecorded">—</strong></article>
+            <article class="dashboard-card"><span>دفعات مسجلة</span><strong id="dash-payment-count">—</strong></article>
+            <article class="dashboard-card"><span>إجمالي مبالغ الدفعات</span><strong id="dash-payment-total">—</strong><small>من الدفعات التي أدخلها الموظفون فقط</small></article>
+          </div>
+          <div class="dashboard-note">
+            لا يتضمن سجل الأعضاء الأصلي مبالغ اشتراك أو تواريخ استحقاق أو حالات سداد مؤكدة. لا تُحسب متأخرات أو التزامات تلقائيًا.
+          </div>
+        </section>
+
+        <section class="tab-panel module-panel" id="finance-panel" hidden>
+          <div class="panel-heading">
+            <div><h2>الموقف المالي</h2><p class="muted">ملخص المبالغ والإعدادات المعتمدة في قاعدة بيانات الجمعية.</p></div>
+            <button class="button button-secondary" id="refresh-finance-button" type="button">تحديث البيانات</button>
+          </div>
+          <div class="stats finance-stats">
+            <article class="stat-card"><span class="stat-icon stat-icon-blue" aria-hidden="true">ج.م</span><div><p>تحصيل شهري متوقع</p><strong id="finance-expected">—</strong></div></article>
+            <article class="stat-card"><span class="stat-icon stat-icon-gold" aria-hidden="true">◈</span><div><p>صندوق الاشتراكات</p><strong id="fund-subscriptions">—</strong></div></article>
+            <article class="stat-card"><span class="stat-icon stat-icon-rose" aria-hidden="true">◈</span><div><p>صندوق التكافل</p><strong id="fund-solidarity">—</strong></div></article>
+            <article class="stat-card"><span class="stat-icon stat-icon-green" aria-hidden="true">◈</span><div><p>صندوق الطوارئ</p><strong id="fund-emergency">—</strong></div></article>
+            <article class="stat-card"><span class="stat-icon stat-icon-gold" aria-hidden="true">◈</span><div><p>صندوق الزمالة</p><strong id="fund-fellowship">—</strong></div></article>
+          </div>
+          <div class="dashboard-grid finance-summary-grid">
+            <article class="dashboard-card"><span>أعضاء نشطون</span><strong id="finance-member-count">—</strong></article>
+            <article class="dashboard-card"><span>عاملون / منتسبون</span><strong id="finance-type-counts">—</strong></article>
+            <article class="dashboard-card"><span>حصة الاستثمار البنكي</span><strong id="finance-bank-share">—</strong></article>
+            <article class="dashboard-card"><span>حصة المشروعات</span><strong id="finance-projects-share">—</strong></article>
+            <article class="dashboard-card"><span>حصة السيولة</span><strong id="finance-liquidity-share">—</strong></article>
+          </div>
+          <section class="subpanel budget-panel">
+            <h3>بنود الموازنة السنوية</h3>
+            <div class="table-scroll"><table><thead><tr><th>البند</th><th>التصنيف</th><th>الموازنة</th><th>قرض مسترد</th></tr></thead><tbody id="budget-body"></tbody></table></div>
+          </section>
+          <div class="dashboard-note" id="finance-verification-note"></div>
+          <form id="finance-settings-form" class="subpanel settings-form">
+            <h3>إعدادات الرسوم والميزانية</h3>
+            <p class="muted">راجع القيم من اللوائح والقرارات الرسمية قبل اعتمادها. لا تُنشأ الاشتراكات الشهرية قبل تفعيل الاعتماد.</p>
+            <div class="form-grid">
+              <label>اشتراك العامل الشهري<input id="setting-active-subscription" type="number" min="0" step="0.01" required></label>
+              <label>طوارئ العامل الشهرية<input id="setting-active-emergency" type="number" min="0" step="0.01" required></label>
+              <label>زمالة العامل الشهرية<input id="setting-active-fellowship" type="number" min="0" step="0.01" required></label>
+              <label>اشتراك المنتسب<input id="setting-associate-fee" type="number" min="0" step="0.01" required></label>
+              <label class="span-two">بند ميزانية موسمي/اجتماعي (جنيه)<input id="setting-social-budget" type="number" min="0" step="0.01" required></label>
+            </div>
+            <p class="muted">مستحق التكافل: 200 جنيه لمرة واحدة على كل عضو نشط عند كل حالة تقاعد أو وفاة.</p>
+            <label class="verification-check"><input id="setting-rules-verified" type="checkbox"> أؤكد أنني راجعت واعتمدت القيم المالية من مصدر رسمي</label>
+            <div class="dialog-actions admin-only"><button class="button button-primary" type="submit">حفظ الإعدادات</button></div>
+          </form>
+        </section>
+
+        <section class="tab-panel module-panel" id="subscriptions-panel" hidden>
+          <div class="panel-heading">
+            <div><h2>الاشتراكات الشهرية</h2><p class="muted">تُنشأ هنا الاشتراكات والطوارئ والزمالة فقط. التكافل يُنشأ لمرة واحدة عند التقاعد أو الوفاة.</p></div>
+          </div>
+          <div class="inline-toolbar">
+            <label>الشهر<input id="subscription-month" type="month"></label>
+            <button class="button button-secondary" id="load-subscriptions-button" type="button">عرض المستحقات</button>
+            <button class="button button-primary finance-write-only" id="create-subscriptions-button" type="button">إنشاء مستحقات الشهر</button>
+          </div>
+          <div class="table-scroll">
+            <table><thead><tr><th>العضو</th><th>اشتراك</th><th>تكافل سابق</th><th>طوارئ</th><th>زمالة</th><th>الإجمالي</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="subscriptions-body"></tbody></table>
+          </div>
+          <p class="muted module-footnote" id="subscriptions-summary"></p>
+        </section>
+
+        <section class="tab-panel module-panel" id="solidarity-panel" hidden>
+          <div class="panel-heading">
+            <div><h2>مستحقات التكافل</h2><p class="muted">عند تسجيل تقاعد أو وفاة، تُنشأ مستحقات لمرة واحدة على جميع الأعضاء النشطين. لا تُسجّل كمحصلة إلا بعد تأكيد الخصم من إدارة الاستحقاقات.</p></div>
+            <button class="button button-secondary" id="refresh-solidarity-button" type="button">تحديث الحالات</button>
+          </div>
+          <form id="solidarity-event-form" class="subpanel inline-form finance-create-form board-write-only">
+            <h3>تسجيل حالة ورفع خطاب مجلس الإدارة المعتمد</h3>
+            <p class="muted">ارفق PDF للخطاب الموجه إلى إدارة الاستحقاقات بطلب خصم المستحقات المطلوبة من الأعضاء. سيبقى المبلغ غير مسدد حتى تسجيل تأكيد الخصم.</p>
+            <div class="form-grid">
+              <label>رقم العضو المتقاعد/المتوفى<input id="solidarity-member-id" type="number" min="1" required></label>
+              <label>نوع الحالة
+                <select id="solidarity-event-type" required>
+                  <option value="تقاعد">تقاعد</option>
+                  <option value="وفاة">وفاة</option>
+                </select>
+              </label>
+              <label>تاريخ الحالة<input id="solidarity-event-date" type="date" required></label>
+              <label>رقم أو مرجع خطاب المجلس<input id="solidarity-letter-reference" maxlength="200" required></label>
+              <label class="span-two">خطاب مجلس الإدارة المعتمد (PDF)<input id="solidarity-letter-file" type="file" accept="application/pdf,.pdf" required></label>
+            </div>
+            <p class="form-error" id="solidarity-event-error" role="alert" hidden></p>
+            <div class="dialog-actions"><button class="button button-primary" type="submit">إنشاء مستحقات التكافل</button></div>
+          </form>
+          <div class="table-scroll">
+            <table><thead><tr><th>الحالة</th><th>العضو المعني</th><th>تاريخ الحالة</th><th>الخطاب</th><th>المستحقون</th><th>المسددون</th><th>إجمالي المستحق</th><th>المحصل</th><th>إجراء</th></tr></thead><tbody id="solidarity-events-body"></tbody></table>
+          </div>
+          <p class="muted module-footnote" id="solidarity-events-summary"></p>
+        </section>
+
+        <section class="tab-panel module-panel" id="loans-panel" hidden>
+          <div class="panel-heading"><div><h2>القروض الحسنة</h2><p class="muted">طلبات القروض، اعتماد المجلس، وجدول الأقساط المسجل.</p></div></div>
+          <form id="loan-form" class="subpanel inline-form finance-create-form">
+            <h3>تسجيل طلب قرض</h3>
+            <div class="form-grid">
+              <label>رقم العضوية<input id="loan-member-id" type="number" min="1" required></label>
+              <label>المبلغ بالجنيه<input id="loan-amount" type="number" min="0.01" step="0.01" required></label>
+              <label>عدد الأقساط (أشهر)<input id="loan-months" type="number" min="1" max="120" value="12" required></label>
+              <label>تاريخ الطلب<input id="loan-request-date" type="date" required></label>
+              <label class="span-two">الغرض<input id="loan-purpose" maxlength="300" required></label>
+            </div>
+            <div class="dialog-actions"><button class="button button-primary" type="submit">حفظ طلب القرض</button></div>
+          </form>
+          <div class="table-scroll"><table><thead><tr><th>العضو</th><th>المبلغ</th><th>الغرض</th><th>التاريخ</th><th>الحالة</th><th>المتبقي</th><th>إجراءات</th></tr></thead><tbody id="loans-body"></tbody></table></div>
+          <section class="subpanel installments-panel" id="loan-installments" hidden>
+            <h3 id="loan-installments-title">أقساط القرض</h3>
+            <div class="table-scroll"><table><thead><tr><th>القسط</th><th>تاريخ الاستحقاق</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody id="loan-installments-body"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="tab-panel module-panel" id="grants-panel" hidden>
+          <div class="panel-heading"><div><h2>الإعانات الاجتماعية</h2><p class="muted">مسار مراجعة الطلب والوثائق والاعتماد والصرف.</p></div></div>
+          <form id="grant-form" class="subpanel inline-form finance-create-form">
+            <h3>تسجيل طلب إعانة</h3>
+            <div class="form-grid">
+              <label>رقم العضوية<input id="grant-member-id" type="number" min="1" required></label>
+              <label>نوع الإعانة<select id="grant-type"><option>منحة وفاة</option><option>إعانة زواج</option><option>إعانة مولود</option><option>صرف طوارئ</option><option>صرف تكافل</option></select></label>
+              <label>المبلغ بالجنيه<input id="grant-amount" type="number" min="0.01" step="0.01" required></label>
+              <label>تاريخ الطلب<input id="grant-request-date" type="date" required></label>
+              <label class="span-two">ملخص المستندات<input id="grant-documents" maxlength="1000"></label>
+            </div>
+            <div class="dialog-actions"><button class="button button-primary" type="submit">حفظ طلب الإعانة</button></div>
+          </form>
+          <div class="table-scroll"><table><thead><tr><th>العضو</th><th>النوع</th><th>المبلغ</th><th>الطلب</th><th>المستندات</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="grants-body"></tbody></table></div>
+        </section>
+
+        <section class="tab-panel module-panel" id="distributions-panel" hidden>
+          <div class="panel-heading"><div><h2>التوزيعات والحملات الموسمية</h2><p class="muted">توثيق الميزانية والتكلفة وقائمة أرقام العضويات المستفيدة.</p></div></div>
+          <form id="distribution-form" class="subpanel inline-form finance-create-form">
+            <h3>إضافة حملة توزيع</h3>
+            <div class="form-grid">
+              <label>نوع الحملة<select id="distribution-type"><option>حلاوة المولد</option><option>كعك العيد</option><option>شنط رمضان</option><option>أخرى</option></select></label>
+              <label>السنة / الموسم<input id="distribution-year" maxlength="30" required></label>
+              <label class="span-two">عنوان الحملة<input id="distribution-title" maxlength="200" required></label>
+              <label>التاريخ المحدد<input id="distribution-date" type="date" required></label>
+              <label>تكلفة الوحدة<input id="distribution-unit-cost" type="number" min="0" step="0.01" required></label>
+              <label>الميزانية المخصصة<input id="distribution-budget" type="number" min="0" step="0.01" required></label>
+              <label class="span-two">أرقام العضوية المستفيدة (مفصولة بفواصل)<input id="distribution-members" placeholder="مثال: 10, 25, 38"></label>
+            </div>
+            <div class="dialog-actions"><button class="button button-primary" type="submit">حفظ الحملة</button></div>
+          </form>
+          <div class="table-scroll"><table><thead><tr><th>الحملة</th><th>الموسم</th><th>التاريخ</th><th>المستفيدون</th><th>تكلفة الوحدة</th><th>الميزانية</th><th>إجراء</th></tr></thead><tbody id="distributions-body"></tbody></table></div>
+        </section>
+
+        <section class="tab-panel module-panel" id="retirement-panel" hidden>
+          <div class="panel-heading"><div><h2>المعاشات والتوقعات الاكتوارية</h2><p class="muted">حسابات تقديرية تعتمد على إعدادات الخطة وبيانات الميلاد والاشتراك المتاحة.</p></div></div>
+          <div class="dashboard-note">هذه النتائج للتخطيط وليست قرار استحقاق أو صرف. راجع البيانات واللوائح المعتمدة قبل اتخاذ أي إجراء.</div>
+          <h3 class="module-subheading">تقرير الأعضاء</h3>
+          <div class="table-scroll"><table><thead><tr><th>العضو</th><th>النوع</th><th>تاريخ المعاش</th><th>السنة المالية</th><th>سنوات العضوية</th><th>الشريحة</th><th>المبلغ المتوقع</th><th>ملاحظات</th></tr></thead><tbody id="retirement-body"></tbody></table></div>
+          <h3 class="module-subheading">التوقعات السنوية</h3>
+          <div class="table-scroll"><table><thead><tr><th>السنة المالية</th><th>عدد المتقاعدين</th><th>استحقاق خام</th><th>بعد السقف المرحلي</th><th>اشتراكات متوقعة</th><th>فائض / عجز</th></tr></thead><tbody id="projection-body"></tbody></table></div>
+        </section>
+
+        <section class="tab-panel module-panel" id="reminders-panel" hidden>
+          <div class="panel-heading"><div><h2>تذكيرات التحصيل</h2><p class="muted">تذكيرات مبنية على الأعضاء الذين اختاروا الدفع اليدوي فقط؛ لا ترسل رسائل تلقائية.</p></div><button class="button button-secondary" id="refresh-reminders-button" type="button">تحديث</button></div>
+          <div class="table-scroll"><table><thead><tr><th>العضو</th><th>الاستحقاق</th><th>المبلغ</th><th>الأيام</th><th>الأولوية</th><th>رسالة مقترحة</th></tr></thead><tbody id="reminders-body"></tbody></table></div>
+        </section>
+
+        <section class="tab-panel module-panel" id="decisions-panel" hidden>
+          <div class="panel-heading"><div><h2>قرارات مجلس الإدارة</h2><p class="muted">فهرس القرارات المسجلة، مع رقم الاجتماع والتاريخ وملخص القرار.</p></div></div>
+          <form id="decision-form" class="subpanel inline-form board-write-only">
+            <h3>إضافة قرار</h3>
+            <div class="form-grid">
+              <label>رقم الاجتماع<input id="decision-meeting" maxlength="40" required></label>
+              <label>تاريخ القرار<input id="decision-date" type="date" required></label>
+              <label class="span-two">العنوان<input id="decision-title" maxlength="200" required></label>
+              <label class="span-two">ملخص القرار<textarea id="decision-summary" maxlength="2000" rows="3" required></textarea></label>
+              <label>اعتماد / توقيع<input id="decision-approved-by" maxlength="200"></label>
+              <label class="verification-check"><input id="decision-pinned" type="checkbox"> تثبيت القرار في أعلى القائمة</label>
+            </div>
+            <div class="dialog-actions"><button class="button button-primary" type="submit">حفظ القرار</button></div>
+          </form>
+          <div id="decisions-list" class="decision-list"></div>
+        </section>
+
+        <section class="tab-panel module-panel" id="documents-panel" hidden>
+          <div class="panel-heading"><div><h2>اللوائح والوثائق</h2><p class="muted">الوثائق الرسمية غير متاحة في العرض العام.</p></div></div>
+          <article class="subpanel document-card" hidden>
+            <div class="document-icon" aria-hidden="true">PDF</div>
+            <div><h3>الوثائق الرسمية</h3><p class="muted">لا تتضمن النسخة العامة أي مستندات أو مرفقات رسمية.</p></div>
+          </article>
+        </section>
+
+        <section class="tab-panel" id="administration-panel" hidden>
+          <div class="panel-heading">
+            <div><h2>إدارة النظام</h2><p class="muted">إدارة حسابات الدخول ومراجعة سجل التغييرات.</p></div>
+            <button class="button button-primary" id="add-staff-button" type="button">إنشاء حساب موظف</button>
+          </div>
+          <div class="admin-columns">
+            <section class="subpanel">
+              <h3>حسابات المستخدمين</h3>
+              <div class="table-scroll">
+                <table><thead><tr><th>البريد الإلكتروني</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="users-body"></tbody></table>
+              </div>
+            </section>
+            <section class="subpanel">
+              <h3>آخر التغييرات</h3>
+              <div class="table-scroll">
+                <table><thead><tr><th>المستخدم</th><th>الإجراء</th><th>السجل</th><th>التاريخ</th></tr></thead><tbody id="audit-body"></tbody></table>
+              </div>
+            </section>
+          </div>
+          <section class="subpanel archived-panel">
+            <h3>سجلات مؤرشفة</h3>
+            <div class="table-scroll">
+              <table><thead><tr><th>رقم العضوية</th><th>الاسم</th><th>نوع العضوية</th><th>الوظيفة</th><th>إجراءات</th></tr></thead><tbody id="archived-body"></tbody></table>
+            </div>
+          </section>
+          <div class="import-panel" id="import-panel" hidden>
+            <h3>معاينة ودمج قائمة الأعضاء</h3>
+            <p>يدعم CSV وXLSX. تُطابق السجلات بالرقم القومي المشفر؛ الإضافات والتحديثات والأخطاء تظهر قبل الحفظ. لا يُحذف أو يستبدل أي سجل، ولا تُنشأ مستحقات مالية آليًا.</p>
+            <input id="import-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+            <label class="verification-check"><input id="import-join-dates" type="checkbox"> استيراد تواريخ الانضمام من الملف عند توفرها</label>
+            <div class="dialog-actions">
+              <button class="button button-secondary" id="import-button" type="button">معاينة الملف</button>
+              <button class="button button-primary" id="import-commit-button" type="button" disabled>تأكيد الدمج</button>
+            </div>
+            <div id="import-preview" class="import-preview" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <footer class="privacy-note" id="privacy-note">
+          <span aria-hidden="true">▣</span>
+          الرقم القومي لا يُرسل إلى المتصفح أو يظهر كاملًا. الحسابات والتغييرات محفوظة على خادم الجمعية.
+        </footer>
+      </main>
+    </div>
+
+    <dialog id="member-dialog" aria-labelledby="member-dialog-name">
+      <div class="dialog-header">
+        <div><p class="eyebrow">ملف العضو</p><h2 id="member-dialog-name"></h2></div>
+        <button class="close-button" data-close="member-dialog" type="button" aria-label="إغلاق">×</button>
+      </div>
+      <dl class="details-grid" id="member-details"></dl>
+      <section class="payment-history">
+        <div class="section-title"><h3>سجل الدفعات</h3><button class="button button-secondary" id="profile-add-payment" type="button">تسجيل دفعة</button></div>
+        <div id="payments-list"></div>
+      </section>
+      <div class="dialog-actions">
+        <button class="button button-secondary admin-only" id="profile-edit" type="button">تعديل البيانات</button>
+        <button class="button button-secondary admin-only" id="profile-archive" type="button">أرشفة العضو</button>
+      </div>
+    </dialog>
+
+    <dialog id="member-form-dialog" aria-labelledby="member-form-title">
+      <form id="member-form" class="dialog-form">
+        <div class="dialog-header">
+          <div><p class="eyebrow">إدارة السجل</p><h2 id="member-form-title">إضافة عضو</h2></div>
+          <button class="close-button" data-close="member-form-dialog" type="button" aria-label="إغلاق">×</button>
+        </div>
+        <input id="member-form-id" type="hidden">
+        <div class="form-grid">
+          <label class="span-two">الاسم الكامل *
+            <input id="member-name" maxlength="200" required>
+          </label>
+          <label>الرقم القومي
+            <input id="member-national-id" inputmode="numeric" maxlength="14" placeholder="14 رقمًا، اختياري">
+            <small id="national-id-hint">لا يظهر الرقم كاملًا في النظام.</small>
+          </label>
+          <label>نوع العضوية *
+            <select id="member-type" required>
+              <option value="">اختر نوع العضوية</option>
+              <option value="عامل">عامل</option>
+              <option value="منتسب">منتسب</option>
+              <option value="اشتراك فقط">اشتراك فقط</option>
+            </select>
+          </label>
+          <label>تاريخ الاشتراك
+            <input id="member-subscription-date" type="date">
+          </label>
+          <label>تاريخ الميلاد
+            <input id="member-birth-date" type="date">
+          </label>
+          <label>الوظيفة
+            <input id="member-job" maxlength="200">
+          </label>
+          <label>المصدر
+            <input id="member-source" maxlength="150" list="source-options">
+            <datalist id="source-options">
+              <option value="منتدب للمجلس"></option>
+              <option value="باب رابع (متعاقد)"></option>
+            </datalist>
+          </label>
+          <label>الإدارة / القسم<input id="member-department" maxlength="200"></label>
+          <label>المؤهل الدراسي<input id="member-qualification" maxlength="200"></label>
+          <label>التصنيف التعاقدي<input id="member-contract-tag" maxlength="200"></label>
+          <label>تاريخ التعيين الفعلي<input id="member-appointment-date" type="date"></label>
+          <label>بداية الاستعانة<input id="member-assistance-date" type="date"></label>
+          <label>تاريخ الخروج على المعاش (تعديل موثق)<input id="member-retirement-date" type="date"></label>
+          <label class="span-two">مصدر تاريخ المعاش<input id="member-retirement-source" maxlength="200"></label>
+          <label>السنة المالية للخروج<input id="member-retirement-fiscal-year" maxlength="9" placeholder="YYYY/YYYY"></label>
+          <label>سن التقاعد المرجعي<input id="member-retirement-age" type="number" min="50" max="80"></label>
+          <label>حالة السداد
+            <select id="member-payment-status">
+              <option value="">غير مسجل</option>
+              <option value="منتظم">منتظم</option>
+              <option value="متأخر">متأخر</option>
+            </select>
+          </label>
+          <label>طريقة سداد الاشتراك
+            <select id="member-payment-method">
+              <option value="خصم من الراتب">خصم من الراتب</option>
+              <option value="دفع يدوي">دفع يدوي</option>
+            </select>
+          </label>
+          <label>يوم الاستحقاق للدفع اليدوي<input id="member-payment-due-day" type="number" min="1" max="31" value="1"></label>
+          <label class="span-two">ملاحظات
+            <textarea id="member-notes" maxlength="1000" rows="3"></textarea>
+          </label>
+        </div>
+        <p class="form-error" id="member-form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" data-close="member-form-dialog" type="button">إلغاء</button>
+          <button class="button button-primary" type="submit">حفظ البيانات</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="payment-dialog" aria-labelledby="payment-title">
+      <form id="payment-form" class="dialog-form">
+        <div class="dialog-header">
+          <div><p class="eyebrow">حركة مالية</p><h2 id="payment-title">تسجيل دفعة</h2><p class="muted" id="payment-member-name"></p></div>
+          <button class="close-button" data-close="payment-dialog" type="button" aria-label="إغلاق">×</button>
+        </div>
+        <input id="payment-member-id" type="hidden">
+        <div class="form-grid">
+          <label>المبلغ بالجنيه *
+            <input id="payment-amount" type="number" min="0.01" max="1000000000" step="0.01" required>
+          </label>
+          <label>تاريخ الدفع *
+            <input id="payment-date" type="date" required>
+          </label>
+          <label>طريقة الدفع *
+            <input id="payment-method" maxlength="80" placeholder="مثال: نقدي أو تحويل بنكي" required>
+          </label>
+          <label>رقم الإيصال / المرجع
+            <input id="payment-reference" maxlength="100">
+          </label>
+          <label class="span-two">ملاحظات
+            <textarea id="payment-notes" maxlength="500" rows="2"></textarea>
+          </label>
+        </div>
+        <p class="form-error" id="payment-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" data-close="payment-dialog" type="button">إلغاء</button>
+          <button class="button button-primary" type="submit">حفظ الدفعة</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="staff-dialog" aria-labelledby="staff-dialog-title">
+      <form id="staff-form" class="dialog-form">
+        <div class="dialog-header">
+          <div><p class="eyebrow">إدارة الحسابات</p><h2 id="staff-dialog-title">إنشاء حساب موظف</h2></div>
+          <button class="close-button" data-close="staff-dialog" type="button" aria-label="إغلاق">×</button>
+        </div>
+        <label>البريد الإلكتروني
+          <input id="staff-email" type="email" autocomplete="off" required>
+        </label>
+        <label>كلمة مرور مؤقتة (12 حرفًا على الأقل)
+          <input id="staff-password" type="password" minlength="12" autocomplete="new-password" required>
+        </label>
+        <label>الصلاحية التشغيلية
+          <select id="staff-business-role">
+            <option value="staff">موظف</option>
+            <option value="board">مجلس الإدارة</option>
+            <option value="treasurer">أمين الصندوق</option>
+          </select>
+        </label>
+        <p class="form-error" id="staff-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" data-close="staff-dialog" type="button">إلغاء</button>
+          <button class="button button-primary" type="submit">إنشاء الحساب</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="subscription-payment-dialog" aria-labelledby="subscription-payment-title">
+      <form id="subscription-payment-form" class="dialog-form">
+        <div class="dialog-header">
+          <div><p class="eyebrow">تحصيل شهري</p><h2 id="subscription-payment-title">تسجيل التحصيل</h2><p class="muted" id="subscription-payment-member"></p></div>
+          <button class="close-button" data-close="subscription-payment-dialog" type="button" aria-label="إغلاق">×</button>
+        </div>
+        <input id="subscription-payment-member-id" type="hidden">
+        <div class="form-grid">
+          <label>اشتراك<input id="paid-subscription" type="number" min="0" step="0.01" required></label>
+          <label>تكافل سابق (سجلات شهرية قديمة)<input id="paid-solidarity" type="number" min="0" step="0.01" required></label>
+          <label>طوارئ<input id="paid-emergency" type="number" min="0" step="0.01" required></label>
+          <label>زمالة<input id="paid-fellowship" type="number" min="0" step="0.01" required></label>
+          <label>تاريخ التحصيل<input id="paid-date" type="date" required></label>
+          <label class="span-two">رقم الإيصال<input id="paid-receipt" maxlength="100"></label>
+        </div>
+        <p class="form-error" id="subscription-payment-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" data-close="subscription-payment-dialog" type="button">إلغاء</button>
+          <button class="button button-primary" type="submit">تسجيل التحصيل</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="solidarity-charges-dialog" aria-labelledby="solidarity-charges-title">
+      <div class="dialog-form">
+        <div class="dialog-header">
+          <div><p class="eyebrow">حالة التكافل</p><h2 id="solidarity-charges-title">مستحقات الأعضاء</h2></div>
+          <button class="close-button" data-close="solidarity-charges-dialog" type="button" aria-label="إغلاق">×</button>
+        </div>
+        <form id="solidarity-charge-payment-form" class="subpanel inline-form" hidden>
+          <h3 id="solidarity-charge-member"></h3>
+          <input id="solidarity-charge-id" type="hidden">
+          <div class="form-grid">
+            <label>تاريخ تأكيد الخصم<input id="solidarity-charge-paid-date" type="date" required></label>
+            <label>رقم بيان الخصم/الإيصال<input id="solidarity-charge-receipt" maxlength="100"></label>
+          </div>
+          <p class="form-error" id="solidarity-charge-error" role="alert" hidden></p>
+          <div class="dialog-actions"><button class="button button-primary" type="submit">تأكيد الخصم والتحصيل</button></div>
+        </form>
+        <div class="table-scroll">
+          <table><thead><tr><th>العضو</th><th>المبلغ</th><th>الحالة</th><th>تاريخ الخصم</th><th>المرجع</th><th>إجراء</th></tr></thead><tbody id="solidarity-charges-body"></tbody></table>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="password-dialog" aria-labelledby="password-dialog-title">
+      <form id="password-form" class="dialog-form">
+        <div class="dialog-header">
+          <div><p class="eyebrow">حماية الحساب</p><h2 id="password-dialog-title">تغيير كلمة المرور</h2></div>
+          <button class="close-button" data-close="password-dialog" type="button" aria-label="إغلاق">×</button>
+        </div>
+        <label>كلمة المرور الحالية
+          <input id="current-password" type="password" autocomplete="current-password" required>
+        </label>
+        <label>كلمة المرور الجديدة (12 حرفًا على الأقل)
+          <input id="new-password" type="password" minlength="12" autocomplete="new-password" required>
+        </label>
+        <p class="form-error" id="password-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button button-secondary" data-close="password-dialog" type="button">إلغاء</button>
+          <button class="button button-primary" type="submit">حفظ كلمة المرور</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
