@@ -21,10 +21,16 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Prepare static demo
+        run: |
+          mkdir -p _site
+          cp app-loader.js app.js demo.js index.html styles.css _site/
+          cp -R assets fonts _site/
+          touch _site/.nojekyll
       - name: Upload demo site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./site
+          path: ./_site
 
   deploy:
     environment:
